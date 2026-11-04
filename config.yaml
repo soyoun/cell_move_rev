@@ -1,0 +1,97 @@
+# Unified lymphocyte trafficking model: every parameter used by the simulator,
+# the PPO trainer and the evaluation scripts. This file is the source of the
+# manuscript's parameter table.
+#
+# Phenotype-indexed lists are ordered [naive, effector, central memory, effector memory].
+# Probabilities are per timestep and apply only when the cell attempts that move.
+
+time:
+  dt_hours: 6                 # one timestep = 6 h (~ one division time of an activated CD8 T cell)
+  episode_days: 21            # 84 steps: priming, expansion, contraction, early memory
+
+population:
+  n_clones: 32                # antigen-specific naive precursors; each is one agent (super-individual)
+  init_fraction_dLN: 0.1      # share of lymphoid mass represented by the draining LN
+  p_hev_to_dLN: 0.1           # blood -> LN entries that land in the draining LN
+
+infection:
+  p_infection: 0.8            # remaining episodes are homeostatic (no antigen)
+  onset_steps: [0, 12]        # infection starts uniformly within days 0-3
+  initial_load: 1.0           # antigen units in tissue at onset
+  growth_rate: 0.35           # per step, logistic pathogen replication (~4x per day)
+  carrying_capacity: 100.0
+  kill_rate: 5.0e-5           # per effector cell in tissue per step (mass action)
+  inflammation_threshold: 0.05 # antigen below this: inflammation resolves and the infection counts as cleared
+  presentation_tau_steps: 4   # DC transport delay from tissue to draining LN (~1 day)
+
+priming:
+  p_max: 0.5                  # max per-step priming probability for a naive cell in the draining LN
+  half_saturation: 0.3        # LN antigen presentation giving half-maximal priming
+
+expansion:
+  fold: 4000                  # clonal burst size (Fig. 1C), reached over the window below
+  window_steps: 20            # 5 days of programmed expansion after priming
+
+contraction:
+  memory_fraction: 0.05       # ~95% of effectors die during contraction
+  steps: 12                   # 3 days
+
+memory:
+  # P(CM) = 1 / (1 + exp((S - s_half) / s_scale)), S = cumulative antigen stimulation.
+  # Strong/prolonged stimulation biases toward EM. Location never enters this rule.
+  s_half: 6.0
+  s_scale: 1.5
+  stim_ln: 1.0                # stimulation per step in draining LN, scaled by presentation
+  stim_tissue: 1.0            # stimulation per step in tissue, scaled by A / (A + 1)
+
+migration:
+  # IMPOSED: which moves a phenotype can make at all (0 = impossible, masked).
+  # LEARNED: whether and when to attempt a possible move (the policy).
+  # Possible moves succeed with the same probability so that behaviour reflects
+  # the learned decision rather than hand-set rates.
+  # LN -> blood via efferent lymph (S1PR1-dependent egress)
+  egress:            [0.8, 0.8, 0.8, 0.8]
+  # blood -> LN via HEV (needs CCR7 + CD62L: naive and CM only)
+  hev_entry:         [0.8, 0.0, 0.8, 0.0]
+  # blood -> tissue via inflamed endothelium (needs CXCR3 / selectin ligands; not naive)
+  tissue_entry_inflamed: [0.0, 0.8, 0.3, 0.8]
+  # blood -> non-inflamed tissue (effector / EM surveillance only)
+  tissue_entry_resting:  [0.0, 0.3, 0.0, 0.3]
+  # tissue -> draining LN via afferent lymph
+  afferent_exit:     [0.0, 0.8, 0.8, 0.8]
+
+observation:
+  # Systemic signals added to each cell's local observation. "inflammation" (circulating
+  # inflammatory level, log antigen load) makes learning reliable: without it naive cells
+  # cannot tell an infection is under way, and the policy collapsed to "never leave the LN"
+  # in 3 of 5 seeds (sensitivity variant no_systemic_signal).
+  # "presentation" and "time" are available for sensitivity analyses only.
+  global_features: [inflammation]
+
+fty720:
+  efficacy: 0.95              # fractional reduction of LN egress probability
+  start_after_onset_steps: null   # null = given before infection (prophylactic); n = n steps after onset
+
+reward:
+  # r_i,t = -burden_cost * A_t / K  +  kill_credit * killed_i,t / K
+  #   first term: pathogen burden, paid equally by every clone (cost of infection over time)
+  #   second term: antigen removed by clone i itself (individual credit assignment)
+  # A kill term alone was rejected because it pays more when the pathogen is allowed to grow.
+  burden_cost: 1.0
+  kill_credit: 1.0
+
+ppo:
+  total_timesteps: 30000000    # learning curves plateau by ~10M (pilot, 3 seeds)
+  n_steps: 168                # per agent per rollout (2 episodes)
+  batch_size: 1344
+  n_epochs: 10
+  learning_rate: 3.0e-4
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  net_arch: [64, 64]
+
+evaluation:
+  episodes: 200
+  deterministic: false        # cells act stochastically; argmax would hide variability

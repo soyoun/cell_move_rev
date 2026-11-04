@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+figures/preview/
+# training logs are committed gzipped (monitor.csv.gz); the plain files are large
+monitor.csv

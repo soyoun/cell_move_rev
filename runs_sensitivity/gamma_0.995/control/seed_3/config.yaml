@@ -1,0 +1,83 @@
+time:
+  dt_hours: 6
+  episode_days: 21
+population:
+  n_clones: 32
+  init_fraction_dLN: 0.1
+  p_hev_to_dLN: 0.1
+infection:
+  p_infection: 0.8
+  onset_steps:
+  - 0
+  - 12
+  initial_load: 1.0
+  growth_rate: 0.35
+  carrying_capacity: 100.0
+  kill_rate: 5.0e-05
+  inflammation_threshold: 0.05
+  presentation_tau_steps: 4
+priming:
+  p_max: 0.5
+  half_saturation: 0.3
+expansion:
+  fold: 4000
+  window_steps: 20
+contraction:
+  memory_fraction: 0.05
+  steps: 12
+memory:
+  s_half: 6.0
+  s_scale: 1.5
+  stim_ln: 1.0
+  stim_tissue: 1.0
+migration:
+  egress:
+  - 0.8
+  - 0.8
+  - 0.8
+  - 0.8
+  hev_entry:
+  - 0.8
+  - 0.0
+  - 0.8
+  - 0.0
+  tissue_entry_inflamed:
+  - 0.0
+  - 0.8
+  - 0.3
+  - 0.8
+  tissue_entry_resting:
+  - 0.0
+  - 0.3
+  - 0.0
+  - 0.3
+  afferent_exit:
+  - 0.0
+  - 0.8
+  - 0.8
+  - 0.8
+observation:
+  global_features:
+  - inflammation
+fty720:
+  efficacy: 0.95
+  start_after_onset_steps: null
+reward:
+  burden_cost: 1.0
+  kill_credit: 1.0
+ppo:
+  total_timesteps: 30000000
+  n_steps: 168
+  batch_size: 1344
+  n_epochs: 10
+  learning_rate: 0.0003
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  net_arch:
+  - 64
+  - 64
+evaluation:
+  episodes: 200
+  deterministic: false
