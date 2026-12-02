@@ -253,17 +253,17 @@ def fig2(metrics, tc):
     panel(ax, "a", "Training")
 
     # b, c: time courses
-    for ax, col, ylabel, log, letter, title in [
-        (axs[0, 1], "antigen", "Antigen load (a.u.)", False, "b", "Pathogen"),
-        (axs[0, 2], "cells", "Antigen-specific T cells", True, "c", "T-cell response"),
+    for ax, col, ylabel, log, letter, title, leg_loc in [
+        (axs[0, 1], "antigen", "Antigen load (a.u.)", False, "b", "Pathogen", "upper right"),
+        (axs[0, 2], "cells", "Antigen-specific T cells", True, "c", "T-cell response", "lower right"),
     ]:
         for pol, (label, color) in POLICY_STYLE.items():
             timecourse_band(ax, tc, pol, "control", col, color, log=log)
         if log:
             ax.set_yscale("log")
-        else:
-            ax.legend(handles=[plt.Line2D([], [], color=c, lw=1.4, label=l) for l, c in POLICY_STYLE.values()],
-                      loc="upper right", handlelength=1.4)
+        # every panel names its policies, so each can be read on its own
+        ax.legend(handles=[plt.Line2D([], [], color=c, lw=1.4, label=l) for l, c in POLICY_STYLE.values()],
+                  loc=leg_loc, handlelength=1.4)
         ax.set_xlabel("Days after infection")
         ax.set_ylabel(ylabel)
         ax.set_xlim(0, 18)
@@ -332,8 +332,8 @@ def fig3(tc, fty):
     timecourse_band(ax, tc, "ppo_control", "control", "antigen", INK3, ls="--")
     for scen, (label, color) in FTY_STYLE.items():
         timecourse_band(ax, tc, "ppo_control", scen, "antigen", color)
-    ax.legend(handles=[plt.Line2D([], [], color=INK3, ls="--", lw=1.4, label="Control")] +
-              [plt.Line2D([], [], color=c, lw=1.4, label=l) for l, c in FTY_STYLE.values()],
+    ax.legend(handles=[plt.Line2D([], [], color=INK3, ls="--", lw=1.4, label="No drug")] +
+              [plt.Line2D([], [], color=c, lw=1.4, label=f"FTY720, {l.lower()}") for l, c in FTY_STYLE.values()],
               loc="upper right", handlelength=1.6, bbox_to_anchor=(1.02, 1.0))
     ax.set_xlim(0, 18)
     ax.set_xlabel("Days after infection")
@@ -365,13 +365,14 @@ def fig3(tc, fty):
     m, lo, hi = ci95(ctrl.cm_frac)
     ax.axhspan(lo, hi, color=INK3, alpha=0.15, lw=0)
     ax.axhline(m, color=INK3, ls="--", lw=1.0)
-    ax.text(len(effs) - 1, m, "Control", ha="right", va="bottom", fontsize=6, color=INK)
+    ax.text(0, m, "No drug", ha="left", va="bottom", fontsize=6, color=INK)
     for start, (label, color) in line_starts.items():
         stats_ = [ci95(drug.loc[(e, start)].cm_frac) for e in effs]
         mm = np.array([s[0] for s in stats_])
         ax.fill_between(range(len(effs)), [s[1] for s in stats_], [s[2] for s in stats_],
                         color=color, alpha=0.18, lw=0)
-        ax.plot(range(len(effs)), mm, color=color, lw=1.4, marker="o", ms=3)
+        ax.plot(range(len(effs)), mm, color=color, lw=1.4, marker="o", ms=3, label=label)
+    ax.legend(loc="upper right", handlelength=1.4, title="FTY720 given", title_fontsize=6.5)
     ax.set_xticks(range(len(effs)), [f"{e:.0%}" for e in effs])
     ax.set_xlabel("Egress block")
     ax.set_ylabel("Central memory fraction")
@@ -394,11 +395,10 @@ def fig3(tc, fty):
         ax.set_ylim(0, 1.1)
         ax.set_xlabel("Egress block")
         if k == 0:
-            ax.set_ylabel("Share in blood\n(FTY720 / control)")
-            ax.text(len(effs) - 1, 1.02, "Control", ha="right", va="bottom", fontsize=6, color=INK)
-        if k == 1:
-            ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.86), handlelength=1.4,
-                      title="FTY720 given", title_fontsize=6.5)
+            ax.set_ylabel("Share in blood\n(FTY720 / no drug)")
+        ax.text(0, 1.02, "No drug", ha="left", va="bottom", fontsize=6, color=INK)
+        ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.86), handlelength=1.4,
+                  title="FTY720 given", title_fontsize=6.5)
         style(ax)
         panel(ax, "def"[k], f"{title} cells in blood")
     save(fig, "Fig3")
@@ -442,13 +442,16 @@ def figs1(sens):
     axs[0].axvline(0, color=INK3, lw=0.8)
     axs[0].set_yticks(y, [VARIANT_NAMES[v] for v in variants])
     axs[0].set_xlabel("Antigen burden, learned vs textbook (%)")
+    axs[0].legend(handles=[plt.Line2D([], [], color=C1, marker="o", ls="", ms=4, label="Learned (PPO), per seed"),
+                           plt.Line2D([], [], color=INK3, lw=0.8, label="Textbook rules (reference)")],
+                  loc="upper center", bbox_to_anchor=(0.5, -0.17), handletextpad=0.2)
     axs[1].set_xlabel("P(naive cell leaves LN) per 6 h")
     axs[1].set_xlim(-0.03, 1)
     axs[2].set_xlabel("Central memory fraction")
     axs[1].legend(handles=[plt.Line2D([], [], color=C1, marker="o", ls="", ms=4, label="LN without antigen"),
                            plt.Line2D([], [], color=C2, marker="o", ls="", ms=4, label="LN presenting antigen")],
                   loc="upper center", bbox_to_anchor=(0.5, -0.17), handletextpad=0.2)
-    axs[2].legend(handles=[plt.Line2D([], [], color=INK3, marker="o", ls="", ms=4, label="Control"),
+    axs[2].legend(handles=[plt.Line2D([], [], color=INK3, marker="o", ls="", ms=4, label="No drug"),
                            plt.Line2D([], [], color=C1, marker="o", ls="", ms=4, label="FTY720 (95%, before)")],
                   loc="upper center", bbox_to_anchor=(0.5, -0.17), handletextpad=0.2)
     for ax, letter, title in zip(axs, "abc", ["Advantage of learning", "Search strategy", "FTY720 and memory"]):
@@ -478,12 +481,14 @@ def figs2(tc):
         style(ax)
         panel(ax, letter, title)
     axs[0].legend(loc="upper left", handlelength=1.4)
+    axs[1].legend(loc="upper left", handlelength=1.4)
     ax = axs[2]
     for cond, (label, color) in [("control", styles["ppo_control"]), ("no_expansion", styles["ppo_no_expansion"])]:
         lc = learning_curves(cond)
-        ax.plot(lc.index / 1e6, lc.mean(axis=1), color=color, lw=1.4)
+        ax.plot(lc.index / 1e6, lc.mean(axis=1), color=color, lw=1.4, label=label)
         lo, hi = lc.min(axis=1), lc.max(axis=1)
         ax.fill_between(lc.index / 1e6, lo, hi, color=color, alpha=0.18, lw=0)
+    ax.legend(loc="center right", handlelength=1.4)
     ax.set_xlabel("Training steps (millions)")
     ax.set_ylabel("Return per clone")
     style(ax)
