@@ -160,13 +160,16 @@ def fig1():
     ax.axis("off")
     panel(ax, "a", "Compartments and routes (imposed)")
 
-    boxes = {"dLN": (0.12, 0.74, "Draining LN"), "oLN": (0.12, 0.26, "Other lymphoid\norgans"),
-             "blood": (0.50, 0.50, "Blood\n(transit only)"), "tissue": (0.88, 0.50, "Infected\ntissue")}
+    # boxes are wide enough for the longest label line to sit inside the rectangle
+    BW, BH = 0.13, 0.095
+    boxes = {"dLN": (0.14, 0.74, "Draining LN"), "oLN": (0.14, 0.26, "Other lymphoid\norgans"),
+             "blood": (0.50, 0.50, "Blood\n(transit only)"), "tissue": (0.86, 0.50, "Infected\ntissue")}
     for key, (x, y, label) in boxes.items():
-        ax.add_patch(FancyBboxPatch((x - 0.1, y - 0.08), 0.2, 0.16,
+        ax.add_patch(FancyBboxPatch((x - BW, y - BH), 2 * BW, 2 * BH,
                                     boxstyle="round,pad=0.01,rounding_size=0.03",
                                     fc="#f4f3f0", ec=INK2, lw=0.7))
-        ax.text(x, y, label, ha="center", va="center", fontsize=6.6, color=INK)
+        ax.text(x, y, label, ha="center", va="center", fontsize=6.2, color=INK,
+                linespacing=1.25)
 
     def arrow(p, q, rad, color=INK2):
         ax.add_patch(FancyArrowPatch(p, q, connectionstyle=f"arc3,rad={rad}", arrowstyle="-|>",
@@ -176,17 +179,17 @@ def fig1():
         ax.text(x, y, text, fontsize=5.6, color=color, ha="center", va="center", linespacing=1.15)
 
     # egress (blue, the FTY720 target) and HEV entry (grey), drawn as separate arcs
-    arrow((0.22, 0.76), (0.42, 0.58), -0.2, C1)
-    arrow((0.22, 0.24), (0.42, 0.42), 0.2, C1)
-    arrow((0.40, 0.55), (0.22, 0.68), 0.15)
-    arrow((0.40, 0.45), (0.22, 0.32), -0.15)
+    arrow((0.27, 0.78), (0.40, 0.605), -0.2, C1)
+    arrow((0.27, 0.22), (0.40, 0.395), 0.2, C1)
+    arrow((0.37, 0.56), (0.27, 0.70), 0.15)
+    arrow((0.37, 0.44), (0.27, 0.30), -0.15)
     ax.set_ylim(-0.12, 1.0)
     note(0.33, 0.10, "grey: HEV entry (CCR7, CD62L): naive, CM only;\n10% of entries reach the draining LN")
     note(0.33, -0.04, "blue: egress (S1PR1), all phenotypes; blocked by FTY720", C1)
-    arrow((0.60, 0.50), (0.78, 0.50), 0)
-    note(0.70, 0.33, "extravasation\neffector, EM\n(CM if inflamed)")
-    arrow((0.88, 0.58), (0.20, 0.82), 0.45)
-    note(0.62, 0.92, "afferent lymph (effector, CM, EM)")
+    arrow((0.63, 0.50), (0.73, 0.50), 0)
+    note(0.68, 0.33, "extravasation\neffector, EM\n(CM if inflamed)")
+    arrow((0.86, 0.615), (0.17, 0.845), 0.38)
+    note(0.60, 0.955, "afferent lymph (effector, CM, EM)")
 
     # b: clonal burst and contraction (configured)
     ax = fig.add_subplot(gs[1])
